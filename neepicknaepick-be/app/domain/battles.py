@@ -1,4 +1,5 @@
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -7,6 +8,13 @@ class VoteCategory(StrEnum):
     VIBE = "vibe"
     VALUE = "value"
     USEFULNESS = "usefulness"
+
+
+def validate_categories(categories: Sequence[str]) -> None:
+    if not categories:
+        raise ValueError("battle needs at least one category")
+    if len(set(categories)) != len(categories):
+        raise ValueError("battle categories must be unique")
 
 
 @dataclass(frozen=True)
@@ -24,9 +32,10 @@ class BattleDomain:
     """
 
     def __init__(self, entries: list[str], categories: list[VoteCategory]) -> None:
-        if len(entries) < 2:
-            raise ValueError("battle needs at least two entries")
         self.entries = set(entries)
+        if len(self.entries) < 2:
+            raise ValueError("battle needs at least two distinct entries")
+        validate_categories(categories)
         self.categories = set(categories)
         self._votes: dict[tuple[str, VoteCategory], str] = {}
 

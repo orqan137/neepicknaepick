@@ -1,5 +1,7 @@
 from uuid import UUID
 
+import pytest
+
 from app.domain.battles import BattleDomain, VoteCategory
 from app.domain.images import build_image_key
 
@@ -47,3 +49,26 @@ def test_voter_can_only_vote_once_per_category():
         assert "already voted" in str(exc)
     else:
         raise AssertionError("expected duplicate vote to fail")
+
+
+def test_battle_needs_two_distinct_entries():
+    with pytest.raises(ValueError, match="two"):
+        BattleDomain(entries=["a", "a"], categories=[VoteCategory.VIBE])
+
+
+@pytest.mark.parametrize("categories", [[], [VoteCategory.VIBE, VoteCategory.VIBE]])
+def test_battle_needs_nonempty_unique_categories(categories):
+    with pytest.raises(ValueError):
+        BattleDomain(entries=["a", "b"], categories=categories)
+
+
+def test_tied_category_awards_no_point_and_overall_tie_has_no_winner():
+    battle = BattleDomain(entries=["a", "b"], categories=list(VoteCategory))
+    battle.cast_vote("u1", VoteCategory.VIBE, "a")
+    battle.cast_vote("u2", VoteCategory.VIBE, "b")
+    battle.cast_vote("u1", VoteCategory.VALUE, "a")
+    battle.cast_vote("u1", VoteCategory.USEFULNESS, "b")
+
+    result = battle.results()
+    assert result.category_winners[VoteCategory.VIBE] is None
+    assert result.overall_winner is None

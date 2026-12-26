@@ -1,5 +1,8 @@
 from enum import StrEnum
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel, Field, field_validator
+
+from app.domain.battles import validate_categories
 
 
 class VoteCategoryDto(StrEnum):
@@ -24,7 +27,17 @@ class ImageUploadIntentResponse(BaseModel):
 class BattleCreateRequest(BaseModel):
     group_id: str
     title: str
-    categories: list[VoteCategoryDto] = [VoteCategoryDto.vibe, VoteCategoryDto.value, VoteCategoryDto.usefulness]
+    categories: list[VoteCategoryDto] = [
+        VoteCategoryDto.vibe,
+        VoteCategoryDto.value,
+        VoteCategoryDto.usefulness,
+    ]
+
+    @field_validator("categories")
+    @classmethod
+    def check_categories(cls, categories: list[VoteCategoryDto]) -> list[VoteCategoryDto]:
+        validate_categories(categories)
+        return categories
 
 
 class VoteRequest(BaseModel):
